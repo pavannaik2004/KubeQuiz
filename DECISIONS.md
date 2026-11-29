@@ -188,3 +188,8 @@ Status: Active.
 **Ansible applies the plain files in `k8s/` (`kubernetes.core.k8s src:`), except the Secret, which it builds from group_vars. `k8s/secret.example.yaml` is only for manual `kubectl` use.**
 *Why:* `k8s/` stays usable with plain `kubectl apply`, and no real secret values live there.
 Status: Active.
+
+### D-036 | 2026-11-30 | Platform
+**The target run environment is native Linux (Ubuntu 22.04/24.04, Linux Mint 21/22) with Docker Engine + buildx. `scripts/wsl-bootstrap.sh` was renamed to `scripts/bootstrap.sh` with OS-neutral messages and an explicit buildx check; README section 2 is Linux-first; the step-by-step guide is `docs/LINUX_RUN_GUIDE.md`. WSL2 still works.**
+*Why:* The user stated the project is made to run on Linux (Mint/Ubuntu). On native Linux the minikube node IP is reachable from the host, so load balancing is demonstrated with `curl` on the NodePort (`minikube service quiz-app -n kubequiz --url`) rather than through `port-forward` (which pins one pod). Supersedes the WSL-specific parts of D-001 and D-013.
+Status: Active.

@@ -9,6 +9,8 @@ A scalable online examination platform, built as **DevOps Project 7**:
 | **Ansible**: automated deployment | `ansible/site.yml` installs the tools, starts minikube, builds the image, and deploys the app, monitoring and the load generator; idempotent |
 | **Extension**: horizontal scaling with simulated users | HorizontalPodAutoscaler (50% CPU) + **Locust** simulated students; `ansible/scale-demo.yml` shows the scale-out and scale-in; Grafana dashboard |
 
+**Run it on Linux (Ubuntu / Mint): [docs/LINUX_RUN_GUIDE.md](docs/LINUX_RUN_GUIDE.md)**: setup, usage and a demo script.
+
 Project documents: [PRD](docs/PRD.md) · [progress log](CONTEXT.md) · [design decisions](DECISIONS.md)
 
 ---
@@ -17,7 +19,7 @@ Project documents: [PRD](docs/PRD.md) · [progress log](CONTEXT.md) · [design d
 
 ```mermaid
 flowchart LR
-    subgraph WSL["WSL2 Ubuntu (Ansible control node)"]
+    subgraph HOST["Linux host: Ubuntu / Mint (Ansible control node)"]
         A[ansible-playbook site.yml]
     end
     subgraph MK["minikube (Docker driver)"]
@@ -67,7 +69,7 @@ k8s/                Plain Kubernetes manifests (kubectl-apply-able)
   monitoring/       ServiceMonitor for Prometheus
 monitoring/         kube-prometheus-stack values + Grafana dashboard JSON
 ansible/            site.yml, teardown.yml, scale-demo.yml, roles/
-scripts/            WSL bootstrap, playbook runner, port-forward, watch, e2e smoke test
+scripts/            bootstrap, playbook runner, port-forward, watch, e2e smoke test
 .github/workflows/  CI: lint, tests, manifest/Ansible validation, kind E2E, GHCR publish
 ```
 
@@ -81,16 +83,15 @@ docker compose --profile load up          # + Locust UI on http://localhost:8089
 ```
 Admin password: `admin`.
 
-## 2. Full Kubernetes deployment (Windows + WSL2)
+## 2. Full Kubernetes deployment (Linux: Ubuntu / Mint)
 
-**You need:** Docker Desktop with *Settings → Resources → WSL Integration → Ubuntu* turned on, and about 6 GB of RAM free.
+**You need:** Docker Engine with the buildx plugin, your user in the `docker` group, 4 CPU cores and 8 GB RAM. Step-by-step setup: [docs/LINUX_RUN_GUIDE.md](docs/LINUX_RUN_GUIDE.md). (WSL2 Ubuntu with Docker Desktop's WSL integration also works.)
 
 ```bash
-# in an Ubuntu (WSL) terminal
-cd /mnt/d/projects/KubeQuiz
+cd ~/KubeQuiz
 
 # one-time: installs uv, ansible-core and the kubernetes.core collection into ~/.local (no sudo)
-bash scripts/wsl-bootstrap.sh
+bash scripts/bootstrap.sh
 
 # everything else: minikube, kubectl, helm, cluster, image, app, monitoring, Locust
 bash scripts/run-playbook.sh site.yml
@@ -103,7 +104,7 @@ bash scripts/run-playbook.sh site.yml --tags deploy               # rebuild + re
 bash scripts/run-playbook.sh site.yml -e enable_monitoring=false  # lighter, no Prometheus/Grafana
 ```
 
-Open the UIs (WSL forwards these ports to Windows):
+Open the UIs on localhost (or use the NodePort directly: `minikube service quiz-app -n kubequiz --url`):
 ```bash
 bash scripts/port-forward.sh
 ```
@@ -114,7 +115,7 @@ bash scripts/port-forward.sh
 | Grafana | http://localhost:3000 | `admin` / `admin` |
 | Prometheus | http://localhost:9090 | |
 
-> `scripts/run-playbook.sh` exists because the repo lives on `/mnt/d`, which WSL mounts as world-writable, and Ansible ignores an `ansible.cfg` in such a directory. The wrapper sets `ANSIBLE_CONFIG` explicitly.
+> `scripts/run-playbook.sh` sets `ANSIBLE_CONFIG` and the PATH. Under WSL it is required: a repo on `/mnt/<drive>` is world-writable, and Ansible then ignores an `ansible.cfg` in the current directory.
 
 ### What `site.yml` does
 
@@ -122,7 +123,7 @@ bash scripts/port-forward.sh
 |---|---|
 | `prereqs` | Checks Docker; downloads pinned **minikube v1.39.0, kubectl v1.37.0, helm v3.22.1** (checksum-verified) into `~/.local/bin` |
 | `cluster` | `minikube start` (4 CPUs, 4600 MB, Kubernetes v1.37.0) if not running; enables **metrics-server**; waits for the node |
-| `build` | Builds `kubequiz:1.0.0` **inside minikube's Docker** (no registry); reports `changed` only if the image ID changed |
+| `build` | Builds `kubequiz:1.0.0` with the host's Docker and loads it into minikube (no registry); reports `changed` only if the image ID changed |
 | `deploy` | Namespace → Secret (from `group_vars`) → ConfigMap + PVC → **db-init Job** (once) → Deployment + Service + HPA → stamps the image ID on the pod template (rolls pods only when the image changed) → waits for 3 ready replicas |
 | `monitoring` | Helm installs **kube-prometheus-stack 93.1.0** (slim values), the Grafana dashboard ConfigMap and the ServiceMonitor |
 | `loadtest` | locustfile ConfigMap (from `loadtest/locustfile.py`), Locust master + 2 workers |
@@ -152,8 +153,9 @@ You can also drive it by hand from the Locust UI (http://localhost:8089) and wat
 
 Other things worth showing:
 ```bash
-# load balancing: different pods answer
-for i in $(seq 10); do curl -s localhost:8080/api/info; echo; done
+# load balancing: different pods answer (use the NodePort; port-forward pins one pod)
+URL=$(minikube service quiz-app -n kubequiz --url)
+for i in $(seq 10); do curl -s "$URL/api/info"; echo; done
 
 # self-healing: delete a pod, the Deployment replaces it, no downtime
 kubectl -n kubequiz delete --wait=false \
@@ -190,9 +192,9 @@ bash scripts/run-playbook.sh teardown.yml -e destroy_cluster=true  # delete mini
 
 ```bash
 cd app
-python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt   # Windows path; use .venv/bin on Linux
-.venv/Scripts/python -m pytest            # 22 tests
-.venv/Scripts/python -m flake8 kubequiz tests
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest            # 22 tests
+.venv/bin/python -m flake8 kubequiz tests
 ```
 
 The tests cover scoring, the full quiz flow, late submission, **statelessness** (a second app instance, standing in for another pod, accepts the first one's session), admin CRUD + CSRF, health, the API and metrics.
@@ -218,9 +220,9 @@ The tests cover scoring, the full quiz flow, late submission, **statelessness** 
 
 | Symptom | Fix |
 |---|---|
-| `docker info` fails in WSL | Start Docker Desktop; enable WSL integration for Ubuntu |
+| `docker info` fails / permission denied | Linux: `sudo usermod -aG docker $USER`, then log out and in. WSL: start Docker Desktop and enable WSL integration |
 | HPA `TARGETS` shows `<unknown>` | metrics-server is still starting; wait about 1 minute (`kubectl -n kube-system get deploy metrics-server`) |
-| `minikube start` fails on memory | Lower `minikube_memory_mb` in `group_vars/all.yml` or raise Docker Desktop's memory limit |
+| `minikube start` fails on CPUs/memory | `-e minikube_cpus=2 -e minikube_memory_mb=3500` (and `minikube delete` first if it exists) |
 | Grafana/Prometheus too heavy | `-e enable_monitoring=false` |
 | Ansible ignores `ansible.cfg` | Use `scripts/run-playbook.sh` (see above) |
 

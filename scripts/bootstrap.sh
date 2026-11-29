@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# One-time setup of the Ansible control node inside WSL (Ubuntu).
-# Needs no sudo: everything goes into ~/.local (see DECISIONS.md D-020).
+# One-time setup of the Ansible control node on Linux (Ubuntu / Linux Mint;
+# also works inside WSL2 Ubuntu). Needs no sudo: everything goes into
+# ~/.local (see DECISIONS.md D-020). Docker must already be installed.
 #
-#   bash scripts/wsl-bootstrap.sh
+#   bash scripts/bootstrap.sh
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,10 +15,18 @@ PYTHON_VERSION="${PYTHON_VERSION:-3.12}"
 mkdir -p "$LOCAL_BIN"
 export PATH="$LOCAL_BIN:$PATH"
 
-echo "==> Checking Docker (Docker Desktop WSL integration must be on)"
+echo "==> Checking Docker"
 if ! docker info >/dev/null 2>&1; then
-  echo "ERROR: 'docker info' failed. Start Docker Desktop and enable"
-  echo "       Settings > Resources > WSL Integration > Ubuntu."
+  echo "ERROR: 'docker info' failed."
+  echo "  Linux: install Docker Engine, then: sudo usermod -aG docker \$USER"
+  echo "         and log out and back in (see docs/LINUX_RUN_GUIDE.md)."
+  echo "  WSL2:  start Docker Desktop and enable WSL integration for Ubuntu."
+  exit 1
+fi
+if ! docker buildx version >/dev/null 2>&1; then
+  echo "ERROR: docker buildx is missing (the image build needs it)."
+  echo "  Ubuntu/Mint: sudo apt install docker-buildx-plugin   (Docker's apt repo)"
+  echo "           or: sudo apt install docker-buildx          (Ubuntu's docker.io)"
   exit 1
 fi
 

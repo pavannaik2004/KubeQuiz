@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Run an Ansible playbook from ansible/ with the repo's config.
 #
-# The repo lives on a Windows drive (/mnt/d/...), which WSL mounts as
-# world-writable, and Ansible refuses to read ansible.cfg from such a
-# directory. Pointing ANSIBLE_CONFIG at it explicitly works around that.
+# Sets ANSIBLE_CONFIG explicitly so the repo's ansible.cfg is always used.
+# On native Linux this is just a convenience; under WSL it is required,
+# because a repo on /mnt/<drive> is world-writable and Ansible then
+# ignores an ansible.cfg found in the current directory.
 #
 #   bash scripts/run-playbook.sh site.yml [extra ansible-playbook args]
 set -euo pipefail

@@ -12,7 +12,8 @@ helm_version: v3.22.1            # Helm 3 line: kubernetes.core.helm targets Hel
 kubernetes_version: v1.37.0      # minikube v1.39.0 default
 
 # ---- minikube --------------------------------------------------------------------
-# The Docker Desktop VM has ~8 GB; leave room for Docker itself (D-028).
+# Needs a machine with >= 4 CPUs and ~8 GB RAM. On a smaller laptop lower
+# these, e.g. -e minikube_cpus=2 -e minikube_memory_mb=3500 (D-028).
 minikube_profile: minikube
 minikube_driver: docker
 minikube_cpus: 4

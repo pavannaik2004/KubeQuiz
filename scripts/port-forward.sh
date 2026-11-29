@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Open tunnels from WSL to the cluster services. WSL2 forwards localhost to
-# Windows, so these URLs also work in your Windows browser. Ctrl+C closes all.
+# Open tunnels from this machine to the cluster services on localhost.
+# (Under WSL2 these URLs also work in the Windows browser.) Ctrl+C closes all.
 #
 #   bash scripts/port-forward.sh
 set -uo pipefail

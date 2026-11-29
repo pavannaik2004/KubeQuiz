@@ -1,5 +1,5 @@
 ---
-# Build the app image with the host's Docker (Docker Desktop) and load it into
+# Build the app image with the host's Docker and load it into
 # minikube, so no registry is needed (D-012). minikube v1.39 uses containerd,
 # where `minikube docker-env` is unsupported, hence build-then-load.
 #

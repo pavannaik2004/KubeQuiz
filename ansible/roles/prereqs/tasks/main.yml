@@ -7,7 +7,7 @@
   ansible.builtin.set_fact:
     prereqs_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_architecture] }}"
 
-- name: Docker must be reachable (Docker Desktop + WSL integration)
+- name: Docker must be reachable (Docker Engine on Linux, or Docker Desktop on WSL2)
   ansible.builtin.command: docker info --format '{{ "{{" }}.ServerVersion{{ "}}" }}'
   register: prereqs_docker_info
   changed_when: false
