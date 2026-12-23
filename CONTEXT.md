@@ -131,3 +131,11 @@ Newest entries go at the bottom. Format: `### YYYY-MM-DD HH:MM | <milestone> | <
 ### 2026-11-30 00:50 | M8 | Process review deck
 - New `docs/review-phase1/KubeQuiz_Process_Review.pptx` / `.pdf` (22 slides, RVCE template), made by restructuring the Phase I deck to match the process report. Dropped: existing vs proposed, literature survey, methodology, status. Added: problem statement as assigned, process followed (7 phases), Phase 1 Linux set-up, Phase 5 problems found in live runs, Phase 6 scaling-extension steps, brief fulfilment, live demo on Linux. Kept slides retitled by phase; WSL references replaced with Linux; references match the report. Every slide has speaker notes.
 - `KubeQuiz_Presentation_Script.docx` was **not** updated and still follows the old 19-slide deck.
+
+### 2026-12-23 15:05 | M8 | SEE Lab report in the department format
+- The user added the department format `docs/review-phase1/Report_format_SEE_Lab_DevOps_MA.docx` and asked for the report in that format.
+- New `docs/review-phase1/KubeQuiz_SEE_Lab_Report.docx` / `.pdf` (46 pages). The template's cover page and certificate are kept as they are, with the project title filled in. After them come a real TOC and lists of figures and tables (roman page numbers), then the template's chapters 1–10 with every sub-heading it lists (arabic page numbers from 1). The content and figures come from the process report.
+- The template skips Chapter 6 (it goes from 5 to 7). That slot holds the scaling extension: "6. Horizontal Scaling with Simulated Users (Extension)". Chapters 7–10 keep the template's numbers.
+- New content: literature survey (2.1–2.5, two references added: Felter et al. ISPASS 2015 and Morris, Infrastructure as Code, 2016), image tagging, GHCR, rolling updates/rollback, ConfigMap/Secret keys, CI/CD design, advantages/limitations. Continuous deployment is described as continuous delivery plus a one-command Ansible deploy, which is what the code actually does. Rollback is given as commands only; it was never run live.
+- Generator: `scripts/build-see-report.py` (python-docx on top of the template), then Word COM updates the fields and exports the PDF.
+- **Still to fill:** student names/USNs (cover + certificate, "Name (USN)" left in red), and 8 dashed screenshot frames (Figures 6.4, 8.1–8.6).

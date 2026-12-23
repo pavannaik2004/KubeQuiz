@@ -1,4 +1,4 @@
-# KubeQuiz: Kubernetes-Based Online Quiz System
+# KubeQuiz: Kubernetes-Based Online Quiz System.
 
 A scalable online examination platform, built as **DevOps Project 7**:
 
